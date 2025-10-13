@@ -29,7 +29,6 @@ def get_user(user_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="User not found")
     return user
 
-
 @app.post("/api/users", response_model=UserRead, status_code=status.HTTP_201_CREATED)
 def add_user(payload: UserCreate, db: Session = Depends(get_db)):
     user = UserDB(**payload.model_dump())
