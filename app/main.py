@@ -1,7 +1,7 @@
 # app/main.py
 from fastapi import FastAPI, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy import select, update, delete
 from sqlalchemy.exc import IntegrityError
 from .database import engine, SessionLocal
 from .models import Base, UserDB
@@ -16,6 +16,7 @@ def get_db():
         yield db
     finally:
         db.close()
+        print("closed")
 
 @app.get("/api/users", response_model=list[UserRead])
 def list_users(db: Session = Depends(get_db)):
@@ -40,3 +41,25 @@ def add_user(payload: UserCreate, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=409, detail="User already exists")
     return user
+
+@app.put("/api/users/{user_id}", status_code=status.HTTP_200_OK)
+def edit_user(user_id: int, payload: UserCreate, Session = Depends(get_db)):
+    user = UserDB(**payload.model_dump())
+    stmt = update(user).where(user.user_id == user_id)
+    try:
+        db.commit()
+        db.refresh(user)
+    except :
+        db.rollback()
+        raise HTTPException(status_code=404, detail="User does not exist")
+    return user
+
+@app.delete("/api/delete/users/{user_id}", status_code=204)
+def delete_user(user_id: int):
+    stmt = delete(UserDB).where(UserDB.user_id == user_id)
+    try:
+        db.commit()
+        db.refresh(user)
+    except:
+        db.rollback()
+        raise HTTPException(status_code=404, detail="User does not exist")
